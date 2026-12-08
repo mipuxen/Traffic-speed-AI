@@ -6,7 +6,8 @@ Camera-based vehicle speed estimation with calibrated gates, uncertainty and pri
 
 - Stage 1A (done): pure-Python math core (`src/trafficspeed/mathcore`).
 - Stage 1B (done): recorded-video MVP. Video file in, one JSON speed event per vehicle out.
-- Stage 2 (in progress): calibration (lens undistortion, homography, independent validation, versioned records, road-plane cross-check) and live local cameras (webcam, phone or IP stream on the local network).
+- Stage 2 (done): calibration (lens undistortion, homography, independent validation, versioned records, road-plane cross-check) and live local cameras (webcam, phone or IP stream on the local network).
+- Stage 3 (in progress): body colour per track, face and plate masking, and a make/model interface that answers `unknown` until a model trained on legally usable data exists.
 
 ## Pipeline
 
@@ -25,7 +26,7 @@ frame gaps, U-turns and stale calibration produce a typed failure instead of a n
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[video,dev]"
-python scripts/download_weights.py      # YOLOX-s ONNX (Apache-2.0), SHA-256 verified
+python scripts/download_weights.py      # YOLOX-s (Apache-2.0) and YuNet (MIT) ONNX, SHA-256 verified
 ```
 
 Edit `configs/example_site.json`: draw gate A and gate B in image pixels and enter the measured distance.
@@ -78,18 +79,26 @@ TRAFFICSPEED_STREAM_URL='rtsp://user:pass@192.168.0.20:8554/live' \
 - A reconnect or a gap larger than `max_frame_gap_s` resets all tracks, so no speed spans a gap.
 - The summary on stderr reports capture FPS, processing FPS, dropped frames and reconnects separately.
 
+## Vehicle attributes and privacy (Stage 3)
+
+- **Colour**: HSV votes from a body-panel band of each box (below the glass, above the wheels), summed over all frames of a track. If no colour wins at least 45 % of the votes, the answer is `unknown`. Every speed event carries `color`.
+- **Make/model**: a classifier interface with hierarchical labels (make, model, year range), top-k alternatives, multi-frame averaging and rejection to `unknown` below 0.6 probability. No model ships yet: CompCars and Stanford Cars are research-only and mostly pre-2016, so they cannot recognise current Korean models such as the Avante, K5 or GV80.
+- **Masking**: faces are found with YuNet and pixelated; every vehicle's lower band, where plates sit, is pixelated as well, because no plate detector with a suitable licence is bundled. If the face detector is missing or fails, the frame is withheld instead of shown unmasked.
+- No plate text is read, stored or searched.
+
 ## Dependencies and licences
 
 | Package | Use | Licence |
 | --- | --- | --- |
 | YOLOX-s weights (Megvii) | vehicle detection | Apache-2.0 |
+| YuNet weights (OpenCV Zoo) | face detection for masking | MIT |
 | onnxruntime | model inference on CPU | MIT |
 | trackers (Roboflow) | ByteTrack multi-object tracking | Apache-2.0 |
 | supervision | detection container for trackers | MIT |
 | PyAV | decoding and presentation timestamps | BSD-3-Clause |
 | numpy, opencv-python | arrays, resizing | BSD-3-Clause, Apache-2.0 |
 
-Ultralytics YOLO (AGPL-3.0) and YOLOv6/YOLOv9 (GPL-3.0) are deliberately not used.
+Ultralytics YOLO (AGPL-3.0) and YOLOv6/YOLOv9 (GPL-3.0), including YOLOv9-based plate detectors, are deliberately not used.
 
 ## Limitations
 

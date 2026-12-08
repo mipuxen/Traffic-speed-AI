@@ -84,7 +84,10 @@ def main(argv: list[str] | None = None) -> int:
         nominal_fps = 30.0
         frames = live.frames()
 
+    from .recognition.color import TrackColorAggregator
+
     tracker = ByteTrackAdapter(frame_rate=nominal_fps)
+    colors = TrackColorAggregator()
     count = 0
     started = time.perf_counter()
     checked_size = False
@@ -97,8 +100,12 @@ def main(argv: list[str] | None = None) -> int:
             if frame.discontinuity:
                 tracker.reset()
             boxes = tracker.update(detector.detect(frame.image), frame.t)
+            for box in boxes:
+                colors.add(box.track_id, frame.image, box.xyxy)
             for event in pipeline.step(frame.t, boxes, frame.discontinuity):
-                print(json.dumps(event.to_dict()), flush=True)
+                record = event.to_dict()
+                record["color"] = colors.result(event.track_id).color
+                print(json.dumps(record), flush=True)
             count += 1
             if args.max_frames and count >= args.max_frames:
                 break
