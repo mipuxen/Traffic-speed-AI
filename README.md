@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" width="112" alt="TrafficSpeed AI logo"></p>
+<p align="center"><img src="assets/banner.png" width="100%" alt="TrafficSpeed AI banner: cars on a two-lane road passing gate lines A and B, one labelled 72 ± 1 km/h"></p>
 
 # TrafficSpeed AI
 
@@ -123,6 +123,13 @@ trafficspeed-dashboard --db stats.sqlite        # prints an access token; open h
 - [SECURITY.md](SECURITY.md): threat model, network behaviour, how to report a vulnerability.
 - [PRIVACY.md](PRIVACY.md): what is processed and what is never done.
 - [docs/legal-review.md](docs/legal-review.md): checklist before any public-road capture in South Korea.
+
+## Asset provenance
+
+- `assets/banner.png`: AI-generated illustration. The road, cars and the "72 ± 1 km/h" label are
+  illustrative only, not a measurement from this software.
+- `assets/logo.svg`, `assets/logo-light.svg`, `docs/architecture.svg`: hand-written SVG in this repository.
+- `assets/screenshots/dashboard-synthetic.png`: screenshot of the real dashboard with synthetic data.
 
 ## Limitations
 
