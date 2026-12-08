@@ -41,6 +41,7 @@ class FailureReason(Enum):
     LANE_MISMATCH = "LANE_MISMATCH"
     STALE_CALIBRATION = "STALE_CALIBRATION"
     TOO_FEW_POINTS = "TOO_FEW_POINTS"
+    TRACK_LOST = "TRACK_LOST"
 
 
 class Method(Enum):

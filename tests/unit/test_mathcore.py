@@ -131,6 +131,17 @@ class StateMachineBehaviour(unittest.TestCase):
         self.assertEqual(tracker.observe("car1", Gate.B, 1.0, "lane2", "cal-v1").reason, FailureReason.LANE_MISMATCH)
 
 
+    def test_forget_reports_pending_traversal_only(self):
+        tracker = GateTracker(GateConfig("lane1", 20.0, "cal-v1"))
+        self.assertIsNone(tracker.forget("car1"))
+        tracker.observe("car1", Gate.A, 0.0, "lane1", "cal-v1")
+        self.assertTrue(tracker.is_pending("car1"))
+        self.assertEqual(tracker.forget("car1").reason, FailureReason.TRACK_LOST)
+        self.assertFalse(tracker.is_pending("car1"))
+        # A reused ID after forget starts from scratch: B alone gives no speed.
+        self.assertIsNone(tracker.observe("car1", Gate.B, 0.5, "lane1", "cal-v1"))
+
+
 class OtherFormulas(unittest.TestCase):
     def test_unit_conversion_roundtrip(self):
         self.assertEqual(mps_to_kmh(20.0), 72.0)

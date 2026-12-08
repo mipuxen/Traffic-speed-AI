@@ -10,7 +10,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .speed.image_gates import GateLine
+from .speed.image_gates import GateLine, segments_overlap
 
 
 @dataclass(frozen=True)
@@ -28,8 +28,8 @@ class SiteConfig:
     lanes: tuple[LaneConfig, ...]
     sigma_t_s: float = 0.02  # per-crossing timing error (detection jitter + interpolation)
     max_traversal_s: float = 10.0
-    hysteresis_s: float = 0.2
     max_jump_px: float = 150.0  # contact-point jump treated as a track discontinuity
+    gate_margin_px: float = 3.0  # a side change counts only once the point is this far past the line
     max_frame_gap_s: float = 0.5
     min_speed_kmh: float = 1.0
     max_speed_kmh: float = 250.0  # above this, report IMPLAUSIBLE instead of clipping
@@ -46,7 +46,16 @@ class SiteConfig:
                 raise ValueError(f"lane {lane.lane_id}: distance_m must be positive")
             if lane.sigma_d_m < 0:
                 raise ValueError(f"lane {lane.lane_id}: sigma_d_m must be nonnegative")
-        for name in ("sigma_t_s", "max_traversal_s", "hysteresis_s", "max_jump_px", "max_frame_gap_s"):
+        for i, a in enumerate(self.lanes):
+            for b in self.lanes[i + 1 :]:
+                for ga in (a.gate_a, a.gate_b):
+                    for gb in (b.gate_a, b.gate_b):
+                        if segments_overlap(ga, gb):
+                            raise ValueError(
+                                f"gates of lanes {a.lane_id!r} and {b.lane_id!r} intersect or overlap; "
+                                "a vehicle could be measured in both lanes"
+                            )
+        for name in ("sigma_t_s", "max_traversal_s", "max_jump_px", "max_frame_gap_s", "gate_margin_px"):
             value = getattr(self, name)
             if not (math.isfinite(value) and value >= 0):
                 raise ValueError(f"{name} must be finite and nonnegative")
