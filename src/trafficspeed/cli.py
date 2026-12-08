@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 import time
 
 from .config import load_site_config
@@ -43,6 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.video and ("://" in args.video or not Path(args.video).is_file()):
+        print("--video must be an existing local file; use --stream for cameras", file=sys.stderr)
+        return 2
 
     from .detection.yolox_onnx import YoloxOnnxDetector
     from .speed.pipeline import SpeedPipeline

@@ -40,7 +40,13 @@ class EndpointTests(unittest.TestCase):
         ep = validate_endpoint("rtsp://admin:secret@192.168.0.20:554/stream1")
         self.assertNotIn("secret", ep.redacted())
         self.assertNotIn("admin", ep.redacted())
-        self.assertEqual(redact("rtsp://192.168.0.20/s"), "rtsp://192.168.0.20/s")
+        self.assertEqual(redact("rtsp://192.168.0.20/s"), "rtsp://192.168.0.20")
+
+    def test_redaction_drops_path_and_query_secrets(self):
+        self.assertEqual(redact("rtsp://192.168.0.2/live?token=SECRET"), "rtsp://192.168.0.2")
+        self.assertEqual(redact("rtsp://u:p@192.168.0.2:8554/user/SECRETPATH"), "rtsp://192.168.0.2:8554")
+        self.assertEqual(redact("rtsp://[fd00::5]:554/x?k=v"), "rtsp://[fd00::5]:554")
+        self.assertNotIn("SECRET", redact("rtsp://192.168.0.2:notaport/SECRET"))
 
 
 class FakeCapture:
@@ -111,6 +117,20 @@ class LiveSourceTests(unittest.TestCase):
         self.assertEqual(frames[-1].index, 49)  # newest frames survive
         self.assertTrue(cap.released)
 
+    def test_consumer_detects_generation_change_and_gap(self):
+        # Queue overflow can drop the only producer-flagged frame after a reconnect, so the
+        # consumer must detect the generation change itself.
+        from trafficspeed.video.reader import VideoFrame
+
+        src = LiveSource(lambda: None, queue_size=10, max_gap_s=0.5)
+        img = np.zeros((2, 2, 3), np.uint8)
+        for gen, t in ((1, 0.10), (2, 0.84), (2, 0.88), (2, 1.50)):
+            src._put((gen, VideoFrame(0, t, img, False)))
+        src._put(None)
+        flags = [f.discontinuity for f in src.frames(timeout_s=1)]
+        # 0.84: new generation; 0.88: same generation, small gap; 1.50: 0.62 s gap after the last delivered frame.
+        self.assertEqual(flags, [False, True, False, True])
+
     def test_camera_that_never_opens(self):
         clock = FakeClock()
         src = LiveSource(lambda: FakeCapture(0, clock, fail_open=True), max_reconnects=2, reconnect_delay_s=0, clock=clock)
@@ -120,6 +140,16 @@ class LiveSourceTests(unittest.TestCase):
 
 
 class CliParserTests(unittest.TestCase):
+    def test_video_must_be_local_file(self):
+        import contextlib
+        import io
+
+        from trafficspeed.cli import main
+
+        for value in ("rtsp://192.168.0.2/s", "/nonexistent/v.mp4"):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(["--video", value, "--site", "x.json", "--model", "m.onnx"]), 2)
+
     def test_exactly_one_source(self):
         from trafficspeed.cli import build_parser
 

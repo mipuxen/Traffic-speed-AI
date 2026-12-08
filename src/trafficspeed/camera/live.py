@@ -10,6 +10,11 @@ should be preferred once validated.
 Memory: frames live only in a bounded queue; when the consumer is slower
 than the camera, the oldest frame is dropped and counted. Nothing is written
 to disk.
+
+Continuity: each frame carries the capture generation (incremented on every
+reconnect). The consumer marks a discontinuity when the generation changes or
+when the gap since the previously *delivered* frame exceeds ``max_gap_s``. This
+survives queue overflow, which may drop the frame the producer had flagged.
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ import queue
 import threading
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -84,6 +89,7 @@ class LiveSource:
         self.reconnect_delay_s = reconnect_delay_s
         self.clock = clock
         self.stats = SourceStats()
+        self._generation = 0
 
     def _put(self, item) -> None:
         while True:
@@ -129,7 +135,7 @@ class LiveSource:
                         self.stats.intervals.append(gap)
                         del self.stats.intervals[:-300]
                     discontinuity = reconnect_pending or gap > self.max_gap_s
-                    self._put(VideoFrame(index, t, image, discontinuity))
+                    self._put((self._generation, VideoFrame(index, t, image, discontinuity)))
                     reconnect_pending = False
                     self.stats.captured += 1
                     t_prev = t
@@ -143,6 +149,7 @@ class LiveSource:
                 self.stats.stop_reason = "too many reconnects"
                 break
             reconnect_pending = True  # tracks must be reset after a reconnect
+            self._generation += 1
             self._stop.wait(self.reconnect_delay_s)
         self._put(None)  # end-of-stream marker
 
@@ -159,6 +166,8 @@ class LiveSource:
             self._queue.get_nowait()
 
     def frames(self, timeout_s: float = 5.0) -> Iterator[VideoFrame]:
+        last_generation = None
+        last_t = None
         while True:
             try:
                 item = self._queue.get(timeout=timeout_s)
@@ -167,7 +176,14 @@ class LiveSource:
                 return
             if item is None:
                 return
-            yield item
+            generation, frame = item
+            discontinuity = (
+                frame.discontinuity
+                or (last_generation is not None and generation != last_generation)
+                or (last_t is not None and frame.t - last_t > self.max_gap_s)
+            )
+            last_generation, last_t = generation, frame.t
+            yield replace(frame, discontinuity=discontinuity) if discontinuity != frame.discontinuity else frame
 
     def __enter__(self) -> "LiveSource":
         return self.start()
