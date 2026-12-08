@@ -106,14 +106,19 @@ def main(argv: list[str] | None = None) -> int:
             if frame.discontinuity:
                 tracker.reset()
             boxes = tracker.update(detector.detect(frame.image), frame.t)
-            for box in boxes:
-                colors.add(box.track_id, frame.image, box.xyxy)
             for event in pipeline.step(frame.t, boxes, frame.discontinuity):
                 record = event.to_dict()
                 record["color"] = colors.result(event.track_id).color
                 if store:
                     store.add(record)
                 print(json.dumps(record), flush=True)
+            # Votes belong to one continuous track: a reused ID must not inherit another vehicle's colour.
+            if frame.discontinuity:
+                colors.votes.clear()
+            for track_id in pipeline.evicted:
+                colors.forget(track_id)
+            for box in boxes:
+                colors.add(box.track_id, frame.image, box.xyxy)
             count += 1
             if args.max_frames and count >= args.max_frames:
                 break

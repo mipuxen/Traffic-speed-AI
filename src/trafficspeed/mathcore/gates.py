@@ -65,6 +65,17 @@ class GateTracker:
         self._tracks[track_id] = _Track(state=TrackState.INVALID)
         return SpeedFailure(reason, detail)
 
+    def is_pending(self, track_id: str) -> bool:
+        track = self._tracks.get(track_id)
+        return track is not None and track.state is TrackState.FIRST_GATE
+
+    def forget(self, track_id: str, reason: FailureReason = FailureReason.TRACK_LOST) -> SpeedFailure | None:
+        """Drop all state for a track. Returns a failure if a traversal was pending."""
+        track = self._tracks.pop(track_id, None)
+        if track is not None and track.state is TrackState.FIRST_GATE:
+            return SpeedFailure(reason)
+        return None
+
     def mark_discontinuity(self, track_id: str) -> SpeedFailure | None:
         """Call when the tracker reports an ID switch or the video has a gap."""
         track = self._tracks.get(track_id)

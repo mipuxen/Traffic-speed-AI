@@ -59,3 +59,21 @@ def segment_crossing(gate: GateLine, a: Point, b: Point) -> tuple[float, float] 
     if not 0.0 <= gate.along(x) <= 1.0:
         return None
     return q0, q1
+
+
+def _cross(o: Point, a: Point, b: Point) -> float:
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+
+def segments_overlap(g1: GateLine, g2: GateLine, tol: float = 1e-9) -> bool:
+    """True if two gate segments cross, or are collinear and share more than an endpoint."""
+    p1, p2, q1, q2 = g1.p1, g1.p2, g2.p1, g2.p2
+    d1, d2 = _cross(q1, q2, p1), _cross(q1, q2, p2)
+    d3, d4 = _cross(p1, p2, q1), _cross(p1, p2, q2)
+    if abs(d1) <= tol and abs(d2) <= tol:  # collinear: compare projections
+        lo1, hi1 = sorted((g1.along(p1), g1.along(p2)))
+        lo2, hi2 = sorted((g1.along(q1), g1.along(q2)))
+        return min(hi1, hi2) - max(lo1, lo2) > tol
+    if (d1 > tol and d2 < -tol or d1 < -tol and d2 > tol) and (d3 > tol and d4 < -tol or d3 < -tol and d4 > tol):
+        return True  # proper crossing
+    return False
