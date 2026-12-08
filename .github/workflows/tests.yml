@@ -20,7 +20,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Math core tests (zero dependencies)
         run: PYTHONPATH=src python -m unittest tests.unit.test_mathcore tests.unit.test_image_gates -v
-      - name: Install video extras
-        run: python -m pip install ".[video]"
+      - name: Install optional extras
+        run: python -m pip install ".[video,dashboard,dev]"
       - name: All synthetic tests (no model weights, no real footage)
         run: PYTHONPATH=src python -m unittest discover -s tests -t . -v

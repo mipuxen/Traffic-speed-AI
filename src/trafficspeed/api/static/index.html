@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrafficSpeed AI</title>
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <img src="/static/logo.svg" alt="" width="28" height="28">
+    <strong>TrafficSpeed AI</strong>
+    <span class="badge ok" title="No data leaves this computer">LOCAL ONLY</span>
+    <span class="badge" id="conn" role="status">Not connected</span>
+  </header>
+  <div class="layout">
+    <nav aria-label="Sections">
+      <a href="#analytics" aria-current="page">Analytics</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+    <main>
+      <section id="login" class="card" aria-labelledby="login-h">
+        <h1 id="login-h">Connect</h1>
+        <p>Paste the access token printed in the terminal where the dashboard was started.</p>
+        <form id="login-form">
+          <label for="token">Access token</label>
+          <input id="token" type="password" autocomplete="off" required minlength="32">
+          <button type="submit">Connect</button>
+        </form>
+        <p id="login-error" class="error" role="alert"></p>
+      </section>
+
+      <section id="analytics" class="hidden" aria-labelledby="an-h">
+        <h1 id="an-h">Analytics</h1>
+        <p class="muted">Aggregates only. No vehicle, plate, image or location is stored.</p>
+        <div class="tiles">
+          <div class="tile"><span class="label">Valid speeds</span><span class="value" id="valid">–</span></div>
+          <div class="tile"><span class="label">Mean speed</span><span class="value" id="mean">–</span></div>
+          <div class="tile"><span class="label">Spread (1σ)</span><span class="value" id="std">–</span></div>
+          <div class="tile"><span class="label">Valid coverage</span><span class="value" id="coverage">–</span></div>
+        </div>
+        <div class="grid">
+          <div class="card"><h2>Direction</h2><ul id="by_direction" class="bars"></ul></div>
+          <div class="card"><h2>Vehicle class</h2><ul id="by_class" class="bars"></ul></div>
+          <div class="card"><h2>Colour</h2><ul id="by_color" class="bars"></ul></div>
+          <div class="card"><h2>Not measured</h2><ul id="failures" class="bars"></ul></div>
+        </div>
+        <div class="card"><h2>Mean speed by hour</h2><ul id="hourly" class="bars"></ul></div>
+        <p class="muted">Speeds are research estimates with uncertainty, not legal measurements. MAE is shown only when ground truth exists.</p>
+      </section>
+
+      <section id="privacy" class="hidden card" aria-labelledby="pr-h">
+        <h1 id="pr-h">Privacy</h1>
+        <p>Faces and plate areas are masked before any frame is shown. No frames are stored. Only hourly counts and speed sums are kept in the local database.</p>
+        <button id="clear" type="button" class="danger">Delete all statistics</button>
+        <button id="clear-confirm" type="button" class="danger hidden">Confirm delete</button>
+        <p id="clear-status" role="status"></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

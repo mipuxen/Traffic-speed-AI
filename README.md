@@ -9,7 +9,8 @@ Camera-based vehicle speed estimation with calibrated gates, uncertainty and pri
 - Stage 1A (done): pure-Python math core (`src/trafficspeed/mathcore`).
 - Stage 1B (done): recorded-video MVP. Video file in, one JSON speed event per vehicle out.
 - Stage 2 (done): calibration (lens undistortion, homography, independent validation, versioned records, road-plane cross-check) and live local cameras (webcam, phone or IP stream on the local network).
-- Stage 3 (in progress): body colour per track, face and plate masking, and a make/model interface that answers `unknown` until a model trained on legally usable data exists.
+- Stage 4 (in progress): logo, diagrams, security and privacy policies, local dashboard with aggregate-only storage.
+- Stage 3 (done, make/model model pending data): body colour per track, face and plate masking, and a make/model interface that answers `unknown` until a model trained on legally usable data exists.
 
 ## Pipeline
 
@@ -98,6 +99,22 @@ TRAFFICSPEED_STREAM_URL='rtsp://user:pass@192.168.0.20:8554/live' \
 | numpy, opencv-python | arrays, resizing | BSD-3-Clause, Apache-2.0 |
 
 Ultralytics YOLO (AGPL-3.0) and YOLOv6/YOLOv9 (GPL-3.0), including YOLOv9-based plate detectors, are deliberately not used.
+
+## Local dashboard (Stage 4)
+
+```bash
+pip install -e ".[video,dashboard]"
+trafficspeed --video clip.mp4 --site site.json --model models/yolox_s.onnx --db stats.sqlite
+trafficspeed-dashboard --db stats.sqlite        # prints an access token; open http://127.0.0.1:8765/
+```
+
+![Dashboard with synthetic demo data](assets/screenshots/dashboard-synthetic.png)
+
+*Screenshot of the running dashboard filled with synthetic demo data, not real traffic.*
+
+- Binds to 127.0.0.1; a LAN address needs `--lan` and must be private. Every API call needs the token printed at start-up; repeated bad tokens are rate-limited.
+- Host-header check, no CORS, strict Content Security Policy, no external fonts or scripts.
+- The database holds only hourly counts and speed sums per lane, direction, class and colour. No track IDs, images, plates or locations. "Delete all statistics" on the Privacy page empties it.
 
 ## Security, privacy and legal
 
