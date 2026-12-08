@@ -14,6 +14,7 @@ dependencies = []
 trafficspeed = "trafficspeed.cli:main"
 trafficspeed-calibrate = "trafficspeed.calibration.fit_cli:main"
 trafficspeed-dashboard = "trafficspeed.api.serve:main"
+trafficspeed-demo = "trafficspeed.demo:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
