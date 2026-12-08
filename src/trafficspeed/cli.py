@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-frames", type=int, default=None)
     parser.add_argument("--max-seconds", type=float, default=None, help="stop a live source after this time")
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument("--db", default=None, help="add events to this aggregate statistics database")
     return parser
 
 
@@ -88,6 +89,11 @@ def main(argv: list[str] | None = None) -> int:
 
     tracker = ByteTrackAdapter(frame_rate=nominal_fps)
     colors = TrackColorAggregator()
+    store = None
+    if args.db:
+        from .storage.aggregates import AggregateStore
+
+        store = AggregateStore(args.db)
     count = 0
     started = time.perf_counter()
     checked_size = False
@@ -105,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
             for event in pipeline.step(frame.t, boxes, frame.discontinuity):
                 record = event.to_dict()
                 record["color"] = colors.result(event.track_id).color
+                if store:
+                    store.add(record)
                 print(json.dumps(record), flush=True)
             count += 1
             if args.max_frames and count >= args.max_frames:

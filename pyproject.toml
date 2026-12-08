@@ -13,9 +13,11 @@ dependencies = []
 [project.scripts]
 trafficspeed = "trafficspeed.cli:main"
 trafficspeed-calibrate = "trafficspeed.calibration.fit_cli:main"
+trafficspeed-dashboard = "trafficspeed.api.serve:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.27"]
+dashboard = ["fastapi>=0.115", "uvicorn>=0.30"]
 video = [
     "av>=14",
     "numpy>=1.26",
@@ -26,6 +28,9 @@ video = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"trafficspeed.api" = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
