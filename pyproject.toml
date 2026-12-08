@@ -10,8 +10,18 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+trafficspeed = "trafficspeed.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+video = [
+    "av>=14",
+    "numpy>=1.26",
+    "onnxruntime>=1.18",
+    "supervision>=0.26",
+    "trackers>=2.7",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
