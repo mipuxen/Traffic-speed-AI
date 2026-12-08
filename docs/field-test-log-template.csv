@@ -1,0 +1,13 @@
+pass_id,clip,direction,target_kmh,ref_method,ref_kmh,ref_sigma_kmh,status,note
+01,,A_TO_B,20,gps,,,,
+02,,B_TO_A,20,gps,,,,
+03,,A_TO_B,20,gps,,,,
+04,,B_TO_A,20,gps,,,,
+05,,A_TO_B,20,gps,,,,
+06,,B_TO_A,20,gps,,,,
+07,,A_TO_B,30,gps,,,,
+08,,B_TO_A,30,gps,,,,
+09,,A_TO_B,30,gps,,,,
+10,,B_TO_A,30,gps,,,,
+11,,A_TO_B,30,gps,,,,
+12,,B_TO_A,30,gps,,,,
