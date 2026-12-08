@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <title id="t">TrafficSpeed AI architecture</title>
+  <desc id="d">Frames flow from a source through detection, tracking and gate timing into the math core, which outputs a speed with uncertainty. Calibration feeds a road-plane cross-check. Masking protects any displayed frame.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8FA3B5"/></marker>
+  </defs>
+  <rect width="960" height="300" fill="#101820"/>
+  <g fill="#192530" stroke="#45C7E8" stroke-width="1.5">
+    <rect x="20" y="40" width="140" height="70" rx="10"/>
+    <rect x="200" y="40" width="140" height="70" rx="10"/>
+    <rect x="380" y="40" width="140" height="70" rx="10"/>
+    <rect x="560" y="40" width="160" height="70" rx="10"/>
+    <rect x="760" y="40" width="180" height="70" rx="10" stroke="#35C98B"/>
+    <rect x="560" y="180" width="160" height="70" rx="10"/>
+    <rect x="200" y="180" width="140" height="70" rx="10" stroke="#F2B84B"/>
+    <rect x="380" y="180" width="140" height="70" rx="10"/>
+  </g>
+  <g fill="#E8EEF4" font-size="15" text-anchor="middle">
+    <text x="90" y="70">Video / camera</text><text x="90" y="92" font-size="12" fill="#8FA3B5">PTS or capture time</text>
+    <text x="270" y="70">YOLOX detector</text><text x="270" y="92" font-size="12" fill="#8FA3B5">ONNX, CPU</text>
+    <text x="450" y="70">ByteTrack</text><text x="450" y="92" font-size="12" fill="#8FA3B5">temporary IDs</text>
+    <text x="640" y="70">Gate crossing</text><text x="640" y="92" font-size="12" fill="#8FA3B5">sub-frame interpolation</text>
+    <text x="850" y="70">Math core</text><text x="850" y="92" font-size="12" fill="#8FA3B5">speed ± uncertainty</text>
+    <text x="640" y="210">Road-plane check</text><text x="640" y="232" font-size="12" fill="#8FA3B5">homography fit</text>
+    <text x="270" y="210">Privacy masking</text><text x="270" y="232" font-size="12" fill="#8FA3B5">faces, plate bands</text>
+    <text x="450" y="210">Colour / make</text><text x="450" y="232" font-size="12" fill="#8FA3B5">per-track votes</text>
+  </g>
+  <g stroke="#8FA3B5" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M160 75 H198"/><path d="M340 75 H378"/><path d="M520 75 H558"/><path d="M720 75 H758"/>
+    <path d="M640 110 V178"/><path d="M720 215 H850 V112"/>
+    <path d="M90 110 V215 H198"/><path d="M450 110 V178"/>
+  </g>
+</svg>
