@@ -25,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--score-threshold", type=float, default=0.3)
     parser.add_argument("--max-frames", type=int, default=None)
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument("--calibration", default=None, help="calibration record JSON (enables road-plane cross-check)")
     args = parser.parse_args(argv)
 
     from .detection.yolox_onnx import YoloxOnnxDetector
@@ -36,7 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     info = probe(args.video)
     detector = YoloxOnnxDetector(args.model, score_threshold=args.score_threshold, threads=args.threads)
     tracker = ByteTrackAdapter(frame_rate=info.nominal_fps or 30.0)
-    pipeline = SpeedPipeline(site)
+    calibration = None
+    if args.calibration:
+        from .calibration.record import CalibrationRecord
+
+        calibration = CalibrationRecord.load(args.calibration)
+        calibration.check_frame(info.width, info.height)
+    pipeline = SpeedPipeline(site, calibration=calibration)
 
     frames = 0
     started = time.perf_counter()

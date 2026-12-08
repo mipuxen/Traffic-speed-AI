@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 trafficspeed = "trafficspeed.cli:main"
+trafficspeed-calibrate = "trafficspeed.calibration.fit_cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

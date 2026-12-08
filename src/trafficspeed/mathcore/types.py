@@ -47,6 +47,7 @@ class Method(Enum):
     TWO_GATE = "TWO_GATE"
     PATH_LENGTH = "PATH_LENGTH"
     DISPLACEMENT = "DISPLACEMENT"
+    LOCAL_FIT = "LOCAL_FIT"
 
 
 def _require_finite(*values: float) -> None:
@@ -85,6 +86,7 @@ class SpeedResult:
     sigma_mps: float
     method: Method
     direction: Direction | None = None
+    window_s: float | None = None  # time span of the samples behind a LOCAL_FIT estimate
 
     @property
     def kmh(self) -> float:
