@@ -6,7 +6,7 @@ Camera-based vehicle speed estimation with calibrated gates, uncertainty and pri
 
 - Stage 1A (done): pure-Python math core (`src/trafficspeed/mathcore`).
 - Stage 1B (done): recorded-video MVP. Video file in, one JSON speed event per vehicle out.
-- Stage 2 (in progress): calibration. Lens undistortion, image-to-road homography from measured points, independent validation, versioned calibration records, road-plane cross-check of every two-gate speed. Live camera adapters come next.
+- Stage 2 (in progress): calibration (lens undistortion, homography, independent validation, versioned records, road-plane cross-check) and live local cameras (webcam, phone or IP stream on the local network).
 
 ## Pipeline
 
@@ -31,7 +31,7 @@ python scripts/download_weights.py      # YOLOX-s ONNX (Apache-2.0), SHA-256 ver
 Edit `configs/example_site.json`: draw gate A and gate B in image pixels and enter the measured distance.
 
 ```bash
-trafficspeed path/to/video.mp4 --site configs/example_site.json --model models/yolox_s.onnx
+trafficspeed --video path/to/video.mp4 --site configs/example_site.json --model models/yolox_s.onnx
 ```
 
 Example output line:
@@ -58,11 +58,25 @@ return no metric position rather than an extrapolated one.
 5. Use the same `version` string as `calibration_version` in the site config and run:
 
 ```bash
-trafficspeed video.mp4 --site site.json --model models/yolox_s.onnx --calibration calibration.json
+trafficspeed --video video.mp4 --site site.json --model models/yolox_s.onnx --calibration calibration.json
 ```
 
 Each OK event then also carries `crosscheck_kmh`: a road-plane least-squares speed over the same traversal.
 A large disagreement between the two methods points to a calibration or tracking problem.
+
+## Live cameras (Stage 2)
+
+```bash
+trafficspeed --webcam 0 --site site.json --model models/yolox_s.onnx --max-seconds 60
+TRAFFICSPEED_STREAM_URL='rtsp://user:pass@192.168.0.20:8554/live' \
+  trafficspeed --stream env --site site.json --model models/yolox_s.onnx
+```
+
+- A phone works through any local-network RTSP/HTTP camera app; keep it on a tripod, on a trusted Wi-Fi, with no cloud relay.
+- Only private or loopback IP addresses are accepted; a hostname must be passed with `--allow-host`. Public hosts and cloud metadata addresses are refused. Credentials are never printed.
+- Timestamps come from a monotonic clock right after each frame is grabbed, not from inference time. Frames sit in a small bounded queue; when processing is slower than the camera, the oldest frame is dropped and counted.
+- A reconnect or a gap larger than `max_frame_gap_s` resets all tracks, so no speed spans a gap.
+- The summary on stderr reports capture FPS, processing FPS, dropped frames and reconnects separately.
 
 ## Dependencies and licences
 
