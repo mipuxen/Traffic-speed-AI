@@ -101,13 +101,16 @@ class YoloxOnnxDetector:
         score_threshold: float = 0.3,
         iou_threshold: float = 0.45,
         threads: int | None = None,
+        providers: tuple[str, ...] = ("CPUExecutionProvider",),
     ) -> None:
+        """providers: ONNX Runtime execution providers in priority order, e.g.
+        ("CoreMLExecutionProvider", "CPUExecutionProvider") on Apple silicon."""
         import onnxruntime as ort
 
         options = ort.SessionOptions()
         if threads:
             options.intra_op_num_threads = threads
-        self.session = ort.InferenceSession(str(model_path), options, providers=["CPUExecutionProvider"])
+        self.session = ort.InferenceSession(str(model_path), options, providers=list(providers))
         self.input_name = self.session.get_inputs()[0].name
         self.input_size = input_size
         self.score_threshold = score_threshold

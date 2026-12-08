@@ -43,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-frames", type=int, default=None)
     parser.add_argument("--max-seconds", type=float, default=None, help="stop a live source after this time")
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument(
+        "--provider",
+        action="append",
+        default=None,
+        help="ONNX Runtime execution provider, repeatable, e.g. CoreMLExecutionProvider (CPU is always the fallback)",
+    )
     parser.add_argument("--db", default=None, help="add events to this aggregate statistics database")
     return parser
 
@@ -67,7 +73,10 @@ def main(argv: list[str] | None = None) -> int:
             print("warning: using a calibration that may not have passed validation", file=sys.stderr)
         else:
             calibration.require_validated()
-    detector = YoloxOnnxDetector(args.model, score_threshold=args.score_threshold, threads=args.threads)
+    providers = tuple(dict.fromkeys([*(args.provider or []), "CPUExecutionProvider"]))
+    detector = YoloxOnnxDetector(
+        args.model, score_threshold=args.score_threshold, threads=args.threads, providers=providers
+    )
     pipeline = SpeedPipeline(site, calibration=calibration)
 
     live = None
