@@ -5,7 +5,8 @@ Camera-based vehicle speed estimation with calibrated gates, uncertainty and pri
 ## Status
 
 - Stage 1A (done): pure-Python math core (`src/trafficspeed/mathcore`).
-- Stage 1B (in progress): recorded-video MVP. Video file in, one JSON speed event per vehicle out. No live camera, no UI, no plate reading.
+- Stage 1B (done): recorded-video MVP. Video file in, one JSON speed event per vehicle out.
+- Stage 2 (in progress): calibration. Lens undistortion, image-to-road homography from measured points, independent validation, versioned calibration records, road-plane cross-check of every two-gate speed. Live camera adapters come next.
 
 ## Pipeline
 
@@ -39,6 +40,30 @@ Example output line:
 {"t": 3.52, "track_id": 4, "lane_id": "lane-1", "status": "OK", "speed_kmh": 71.8, "sigma_kmh": 1.2, "direction": "A_TO_B", "method": "TWO_GATE", "class_name": "car", "class_confidence": 0.87, "calibration_version": "example-v1"}
 ```
 
+## Calibration (Stage 2)
+
+1. Fix the camera (tripod). Any change in pose, zoom, crop, resolution or stabilisation needs a new calibration.
+2. On the flat road, mark at least 4 points with measured coordinates in meters (no three on one line), plus extra control points and tape-measured distances that are **not** used in the fit.
+3. Read their pixel positions from one frame and fill a points file like `configs/example_points.json`.
+4. Fit and validate:
+
+```bash
+trafficspeed-calibrate configs/example_points.json --out calibration.json
+```
+
+The command fails (exit 1) unless independent control points or distances confirm the fit
+(defaults: control error <= 0.3 m, distance error <= 2 %). Points outside the validated region (ROI)
+return no metric position rather than an extrapolated one.
+
+5. Use the same `version` string as `calibration_version` in the site config and run:
+
+```bash
+trafficspeed video.mp4 --site site.json --model models/yolox_s.onnx --calibration calibration.json
+```
+
+Each OK event then also carries `crosscheck_kmh`: a road-plane least-squares speed over the same traversal.
+A large disagreement between the two methods points to a calibration or tracking problem.
+
 ## Dependencies and licences
 
 | Package | Use | Licence |
@@ -55,7 +80,8 @@ Ultralytics YOLO (AGPL-3.0) and YOLOv6/YOLOv9 (GPL-3.0) are deliberately not use
 ## Limitations
 
 - Bottom-centre of the box approximates the road-contact point; error depends on viewpoint.
-- Accuracy has only been tested on synthetic data. No real-world accuracy claim until validation against an independent reference (Stage 2).
+- The homography assumes a flat road inside the ROI; slopes and curves need separate planes or must be excluded.
+- Accuracy has only been tested on synthetic data. No real-world accuracy claim until validation against an independent reference.
 - Not for enforcement. Use only recorded footage you are authorised to process.
 
 ## Run the tests
