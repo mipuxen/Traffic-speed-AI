@@ -26,9 +26,12 @@ def kmh_to_mps(v_kmh: float) -> float:
 def speed_uncertainty(distance_m: float, dt_s: float, sigma_d_m: float, sigma_dt_s: float) -> float:
     """1-sigma speed uncertainty in m/s for v = D / dt, independent small errors.
 
-    sigma_v = hypot(sigma_D / dt, D * sigma_dt / dt**2)
+    sigma_v = hypot(sigma_D / dt, D * sigma_dt / dt**2), evaluated as
+    hypot(sigma_D, v * sigma_dt) / dt with v = D / dt so that dt**2 is never
+    formed (it underflows to zero for very small dt).
     """
-    return math.hypot(sigma_d_m / dt_s, distance_m * sigma_dt_s / (dt_s * dt_s))
+    v = distance_m / dt_s
+    return math.hypot(sigma_d_m, v * sigma_dt_s) / dt_s
 
 
 def gate_speed(
@@ -49,9 +52,13 @@ def gate_speed(
     dt = t_second - t_first
     if dt <= 0.0:
         return SpeedFailure(FailureReason.NON_INCREASING_TIME, f"dt={dt}")
+    speed = distance_m / dt
+    sigma = speed_uncertainty(distance_m, dt, sigma_d_m, sigma_dt_s)
+    if not (math.isfinite(speed) and math.isfinite(sigma)):
+        return SpeedFailure(FailureReason.NON_FINITE, "speed overflow")
     return SpeedResult(
-        speed_mps=distance_m / dt,
-        sigma_mps=speed_uncertainty(distance_m, dt, sigma_d_m, sigma_dt_s),
+        speed_mps=speed,
+        sigma_mps=sigma,
         method=Method.TWO_GATE,
         direction=direction,
     )
