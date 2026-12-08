@@ -29,15 +29,22 @@ class CameraEndpoint:
 
 
 def redact(url: str) -> str:
-    """Replace any user:password in a URL with ***."""
+    """Reduce a URL to scheme://host[:port] for logs.
+
+    Credentials can sit in the userinfo, the path (``/user/pass/stream``) or
+    the query (``?token=...``), depending on the camera vendor, so all three
+    are dropped.
+    """
     parts = urlsplit(url)
-    if parts.username is None and parts.password is None:
-        return url
-    host = parts.hostname or ""
+    try:
+        host = parts.hostname or ""
+        port = parts.port
+    except ValueError:
+        return f"{parts.scheme}://<invalid>"
     if ":" in host:
         host = f"[{host}]"
-    netloc = f"***@{host}" + (f":{parts.port}" if parts.port else "")
-    return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+    netloc = host + (f":{port}" if port else "")
+    return urlunsplit((parts.scheme, netloc, "", "", ""))
 
 
 def validate_endpoint(url: str, allowed_hosts: frozenset[str] = frozenset()) -> CameraEndpoint:
