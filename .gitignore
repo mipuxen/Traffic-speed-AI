@@ -26,3 +26,4 @@ dist/
 data/
 recordings/
 calibration/*.local.*
+models/

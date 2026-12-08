@@ -1,0 +1,17 @@
+{
+  "calibration_version": "example-v1",
+  "sigma_t_s": 0.02,
+  "max_traversal_s": 10.0,
+  "hysteresis_s": 0.2,
+  "max_jump_px": 150,
+  "max_frame_gap_s": 0.5,
+  "lanes": [
+    {
+      "lane_id": "lane-1",
+      "distance_m": 20.0,
+      "sigma_d_m": 0.1,
+      "gate_a": [[100, 400], [900, 400]],
+      "gate_b": [[100, 600], [900, 600]]
+    }
+  ]
+}

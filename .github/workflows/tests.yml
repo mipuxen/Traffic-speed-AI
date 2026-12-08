@@ -18,5 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run synthetic unit tests (zero dependencies)
+      - name: Math core tests (zero dependencies)
+        run: PYTHONPATH=src python -m unittest tests.unit.test_mathcore tests.unit.test_image_gates -v
+      - name: Install video extras
+        run: python -m pip install ".[video]"
+      - name: All synthetic tests (no model weights, no real footage)
         run: PYTHONPATH=src python -m unittest discover -s tests -t . -v
