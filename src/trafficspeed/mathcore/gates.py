@@ -23,7 +23,15 @@ class TrackState(Enum):
 
 @dataclass(frozen=True)
 class GateConfig:
-    """One lane's calibrated gate pair."""
+    """One lane's calibrated gate pair.
+
+    distance_m: independently measured gate distance along the lane trajectory.
+    sigma_d_m: 1-sigma error of that distance.
+    sigma_t_s: 1-sigma timing error of each single crossing; for two independent
+        crossings the interval error is sqrt(2) * sigma_t_s.
+    max_gap_s: longest allowed time between the two crossings.
+    hysteresis_s: re-crossings of the same gate within this window are jitter.
+    """
 
     lane_id: str
     distance_m: float
