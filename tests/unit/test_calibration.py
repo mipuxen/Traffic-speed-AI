@@ -257,7 +257,7 @@ class PipelineCrosscheckTests(unittest.TestCase):
         from trafficspeed.speed.pipeline import SpeedPipeline
 
         fit_world = grid([-3.0, 3.0], [0.0, 30.0])
-        rec = fit_calibration("old-v0", SIZE, world_to_image(fit_world), fit_world, [(0, 0), (1920, 0), (1920, 1080)])
+        rec = fit_calibration("old-v0", SIZE, world_to_image(fit_world), fit_world, [tuple(p) for p in world_to_image(fit_world)][:3])
         lane = LaneConfig("l", 20.0, GateLine((0, 0), (1, 0)), GateLine((0, 5), (1, 5)))
         with self.assertRaises(ValueError):
             SpeedPipeline(SiteConfig(calibration_version="site-v1", lanes=(lane,)), calibration=rec)

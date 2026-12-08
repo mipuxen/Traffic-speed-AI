@@ -33,6 +33,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--site", required=True, help="site configuration JSON")
     parser.add_argument("--model", required=True, help="YOLOX ONNX model path")
     parser.add_argument("--calibration", default=None, help="calibration record JSON (road-plane cross-check)")
+    parser.add_argument(
+        "--allow-unvalidated-calibration",
+        action="store_true",
+        help="accept a calibration whose report fails the default thresholds (experiments only)",
+    )
     parser.add_argument("--score-threshold", type=float, default=0.3)
     parser.add_argument("--max-frames", type=int, default=None)
     parser.add_argument("--max-seconds", type=float, default=None, help="stop a live source after this time")
@@ -54,6 +59,10 @@ def main(argv: list[str] | None = None) -> int:
         from .calibration.record import CalibrationRecord
 
         calibration = CalibrationRecord.load(args.calibration)
+        if args.allow_unvalidated_calibration:
+            print("warning: using a calibration that may not have passed validation", file=sys.stderr)
+        else:
+            calibration.require_validated()
     detector = YoloxOnnxDetector(args.model, score_threshold=args.score_threshold, threads=args.threads)
     pipeline = SpeedPipeline(site, calibration=calibration)
 

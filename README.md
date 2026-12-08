@@ -53,8 +53,10 @@ trafficspeed-calibrate configs/example_points.json --out calibration.json
 ```
 
 The command fails (exit 1) unless independent control points or distances confirm the fit
-(defaults: control error <= 0.3 m, distance error <= 2 %). Points outside the validated region (ROI)
-return no metric position rather than an extrapolated one.
+(defaults: control error <= 0.3 m, distance error <= 2 %). A failing fit is written to
+`calibration.rejected.json` for inspection, never to `--out`, and `trafficspeed` refuses a record whose
+report fails unless `--allow-unvalidated-calibration` is given. Points outside the validated region (ROI)
+or beyond the road plane's horizon return no metric position rather than an extrapolated one.
 
 5. Use the same `version` string as `calibration_version` in the site config and run:
 

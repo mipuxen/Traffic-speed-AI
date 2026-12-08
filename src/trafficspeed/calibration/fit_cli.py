@@ -13,8 +13,9 @@ points.json (all world coordinates in meters on the road plane):
   "distance_checks": [{"image_a": [u, v], "image_b": [u, v], "measured_m": 10.0}],
   "intrinsics": {"fx": ..., "fy": ..., "cx": ..., "cy": ..., "dist": [k1, k2, p1, p2, k3]}   # optional
 }
-Exits with status 1 if validation fails the thresholds; the record is still written
-with its report so the failure can be inspected.
+Exits with status 1 if validation fails the thresholds. A failing record is never
+written to --out; it goes to <out>.rejected.json so the report can be inspected,
+and the speed CLI refuses it.
 """
 
 from __future__ import annotations
@@ -53,11 +54,14 @@ def main(argv: list[str] | None = None) -> int:
             ),
             intrinsics=Intrinsics(**{**intr, "dist": tuple(intr.get("dist", ()))}) if intr else None,
         )
-    except (CalibrationError, KeyError) as exc:
+    except (CalibrationError, KeyError, TypeError, ValueError) as exc:
         print(f"calibration failed: {exc}", file=sys.stderr)
         return 2
-    record.save(args.out)
     passed = record.report.passes(args.max_control_error_m, args.max_distance_rel_error)
+    target = args.out if passed else args.out.with_name(args.out.stem + ".rejected.json")
+    record.save(target)
+    if not passed:
+        print(f"validation failed; report written to {target}, not to {args.out}", file=sys.stderr)
     print(json.dumps({"version": record.version, "passed": passed, "report": record.report.__dict__}, indent=2))
     return 0 if passed else 1
 

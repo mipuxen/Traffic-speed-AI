@@ -19,6 +19,7 @@ from .homography import (
     CalibrationError,
     apply_homography,
     estimate_homography,
+    homogeneous_w,
     metric_errors,
     pixel_errors,
 )
@@ -56,6 +57,10 @@ class DistanceCheck:
     image_b: tuple[float, float]
     measured_m: float
 
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.measured_m) and self.measured_m > 0):
+            raise CalibrationError(f"measured_m must be finite and positive, got {self.measured_m}")
+
 
 @dataclass(frozen=True)
 class ValidationReport:
@@ -69,9 +74,16 @@ class ValidationReport:
     distance_rel_errors: tuple[float, ...]
 
     def passes(self, max_control_error_m: float, max_distance_rel_error: float) -> bool:
+        """True only with independent evidence and every error finite and within threshold.
+
+        Comparisons are written so that NaN or a missing value fails.
+        """
         if self.n_control == 0 and not self.distance_rel_errors:
             return False  # never valid without independent evidence
-        if self.control_max_m is not None and self.control_max_m > max_control_error_m:
+        if self.n_control > 0:
+            if self.control_max_m is None or not (self.control_max_m <= max_control_error_m):
+                return False
+        if not all(math.isfinite(e) for e in self.distance_abs_errors_m):
             return False
         return all(e <= max_distance_rel_error for e in self.distance_rel_errors)
 
@@ -102,8 +114,16 @@ class CalibrationRecord:
         inside = np.array([point_in_polygon((float(x), float(y)), self.roi) for x, y in pts], dtype=bool)
         undist = self.intrinsics.undistort(pts) if self.intrinsics else pts
         world = apply_homography(self.h, undist)
-        world[~inside] = np.nan
+        world[~inside | (homogeneous_w(self.h, undist) <= 0)] = np.nan  # outside ROI or beyond the horizon
         return world
+
+    def require_validated(self, max_control_error_m: float = 0.3, max_distance_rel_error: float = 0.02) -> None:
+        """Raise CalibrationError unless the stored validation report passes the thresholds."""
+        if not self.report.passes(max_control_error_m, max_distance_rel_error):
+            raise CalibrationError(
+                f"calibration {self.version!r} did not pass validation "
+                f"(control <= {max_control_error_m} m, distance <= {max_distance_rel_error:.0%})"
+            )
 
     def to_json(self) -> str:
         data = asdict(self)
@@ -157,6 +177,11 @@ def fit_calibration(
     if intrinsics:
         fit_img = intrinsics.undistort(fit_img)
     h = estimate_homography(fit_img, fit_world)
+    roi_img = np.asarray(roi, dtype=np.float64).reshape(-1, 2)
+    if intrinsics:
+        roi_img = intrinsics.undistort(roi_img)
+    if not np.all(homogeneous_w(h, roi_img) > 0):
+        raise CalibrationError("roi reaches the horizon (vanishing line) of the road plane")
 
     ctrl_img = np.asarray(control_image, dtype=np.float64).reshape(-1, 2)
     if intrinsics and len(ctrl_img):

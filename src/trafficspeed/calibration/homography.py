@@ -62,7 +62,7 @@ def check_general_position(points: np.ndarray, rel_tol: float = 1e-3) -> None:
 
 
 def estimate_homography(image_points, world_points) -> np.ndarray:
-    """Estimate H (3x3, H[2,2] = 1) from >= 4 image/world correspondences."""
+    """Estimate H (3x3, unit Frobenius norm, w > 0 at the inputs) from >= 4 correspondences."""
     img = _as_points(image_points, "image_points")
     wld = _as_points(world_points, "world_points")
     if len(img) != len(wld):
@@ -83,10 +83,36 @@ def estimate_homography(image_points, world_points) -> np.ndarray:
     _, sv, vt = np.linalg.svd(np.asarray(rows))
     h_norm = vt[-1].reshape(3, 3)
     h = np.linalg.inv(t_wld) @ h_norm @ t_img
-    if abs(h[2, 2]) < 1e-12:
-        raise CalibrationError("degenerate homography (H[2,2] ~ 0)")
-    h = h / h[2, 2]
-    if not np.all(np.isfinite(h)) or abs(np.linalg.det(h)) < 1e-15:
+    return normalize_homography(h, img)
+
+
+def homogeneous_w(h: np.ndarray, points) -> np.ndarray:
+    """Third homogeneous coordinate of H [u, v, 1]^T for each point."""
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 2)
+    h = np.asarray(h, dtype=np.float64)
+    return pts @ h[2, :2] + h[2, 2]
+
+
+def normalize_homography(h: np.ndarray, image_points) -> np.ndarray:
+    """Scale H to unit Frobenius norm with w > 0 over ``image_points``.
+
+    Dividing by H[2,2] would reject valid homographies whose H[2,2] is zero
+    (the image origin lies on the vanishing line). The sign is fixed so that
+    the observed points are in front of the vanishing line; if they straddle
+    it, no single plane mapping is valid for them.
+    """
+    h = np.asarray(h, dtype=np.float64)
+    norm = np.linalg.norm(h)
+    if not np.all(np.isfinite(h)) or norm == 0.0:
+        raise CalibrationError("singular homography")
+    h = h / norm
+    w = homogeneous_w(h, image_points)
+    if np.all(w < 0):
+        h, w = -h, -w
+    scale = np.abs(h[:2, :]).max()
+    if not np.all(w > 1e-12 * max(scale, 1.0)):
+        raise CalibrationError("points lie on or across the vanishing line of the homography")
+    if abs(np.linalg.det(h)) < 1e-15:
         raise CalibrationError("singular homography")
     return h
 
