@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="112" alt="TrafficSpeed AI logo"></p>
+
 # TrafficSpeed AI
 
 Camera-based vehicle speed estimation with calibrated gates, uncertainty and privacy-first local processing. Research and educational project. Not an enforcement or surveillance tool.
@@ -11,10 +13,7 @@ Camera-based vehicle speed estimation with calibrated gates, uncertainty and pri
 
 ## Pipeline
 
-```text
-video file --PTS timestamps--> YOLOX detector --boxes--> ByteTrack --track IDs-->
-road-contact point --> gate A / gate B crossing (sub-frame interpolation) --> math core --> speed +/- uncertainty
-```
+![Architecture: source, YOLOX detector, ByteTrack, gate crossing and math core, with road-plane check, colour and privacy masking](docs/architecture.svg)
 
 Two gates are physical lines on the road with an independently measured distance D between them.
 Crossing times are interpolated between frames, so timing is not limited to whole frames.
@@ -99,6 +98,12 @@ TRAFFICSPEED_STREAM_URL='rtsp://user:pass@192.168.0.20:8554/live' \
 | numpy, opencv-python | arrays, resizing | BSD-3-Clause, Apache-2.0 |
 
 Ultralytics YOLO (AGPL-3.0) and YOLOv6/YOLOv9 (GPL-3.0), including YOLOv9-based plate detectors, are deliberately not used.
+
+## Security, privacy and legal
+
+- [SECURITY.md](SECURITY.md): threat model, network behaviour, how to report a vulnerability.
+- [PRIVACY.md](PRIVACY.md): what is processed and what is never done.
+- [docs/legal-review.md](docs/legal-review.md): checklist before any public-road capture in South Korea.
 
 ## Limitations
 
