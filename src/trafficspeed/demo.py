@@ -89,6 +89,11 @@ def check(events: list[SpeedEvent]) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="trafficspeed-demo", description="Known-answer demo on synthetic tracks.")
     parser.add_argument("--site", type=Path, default=None, help="defaults to configs/demo_site.json")
+    parser.add_argument(
+        "--baseline",
+        action="store_true",
+        help="also show the naive frame-count estimate, which the four missing frames bias upwards",
+    )
     args = parser.parse_args(argv)
     path = args.site or default_site_path()
     if not path.is_file():
@@ -96,8 +101,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     site = load_site_config(path)
     events = run_demo(site)
+    baseline = None
+    if args.baseline:
+        from .speed.baseline import NaiveBaseline
+
+        baseline = NaiveBaseline(site, FPS)
+        for _, _, boxes in frames():
+            baseline.update(boxes)
     for event in events:
-        print(json.dumps(event.to_dict()))
+        record = event.to_dict()
+        if baseline and event.status == "OK":
+            record.update(baseline.result(event.track_id, event.lane_id))
+        print(json.dumps(record))
     problems = check(events)
     if problems:
         for p in problems:

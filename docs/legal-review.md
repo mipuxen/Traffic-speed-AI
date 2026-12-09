@@ -49,10 +49,10 @@ private land is not an obvious exemption. No ruling on that exact combination wa
 
 | Requirement | Current behaviour |
 | --- | --- |
-| No storage of video | Frames stay in memory; no command writes frames, clips, screenshots or crops. |
+| No storage of video | Frames stay in memory by default. The opt-in `--overlay` review video is the only frame output: every frame is masked first (faces, plate band of every detected vehicle, outside the detection region when cropping), the run stops and deletes the file if masking fails, and it is written locally only. Masking is best effort, so treat the file as possibly identifiable and delete it after review. |
 | No audio | Only the video stream is opened (PyAV video stream, OpenCV video capture). |
-| Aggregate output | The dashboard database holds hourly counts and speed sums only; CLI output is per-vehicle JSON without images, plates or location. Treat that per-vehicle output as potentially personal if it is kept. |
-| Identifiable processing | Unavoidable: detection runs on unmasked frames in memory. Masking is a library function, not an output. |
+| Aggregate output | The dashboard database holds hourly counts and speed sums only; CLI output (JSON, or `--csv`) is per-vehicle rows without images, plates or location. Treat that per-vehicle output as potentially personal if it is kept. |
+| Identifiable processing | Unavoidable: detection runs on unmasked frames in memory. Masking only applies to the optional review video. |
 | Notice | Not handled by code. A test session needs a visible sign (see below). |
 
 ## Before any public-road capture
