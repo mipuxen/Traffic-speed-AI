@@ -46,11 +46,12 @@ uncertainty end to end. It says nothing about real-world accuracy.
 
 ```bash
 python scripts/download_weights.py      # YOLOX-s (Apache-2.0) and YuNet (MIT) ONNX, SHA-256 verified
-python scripts/extract_frame.py clip.mp4 --at 1.0 --out frame.png   # read gate pixels at native resolution
+trafficspeed-pick-gates clip.mp4 --distance 15.02 --sigma-d 0.03 --out site.json
 ```
 
-Copy `configs/example_site.json`, set gate A and gate B in image pixels (from `frame.png`, not a scaled
-screenshot) and the tape-measured distance between them, then run:
+The picker shows one frame: click two points on gate A and two on gate B, press Enter. Clicks are mapped to
+native video pixels, and the config is validated before it is written. `--extend 0.3` lengthens the gates
+along their own line when the marking stops short of the near-side wheels. Then run:
 
 ```bash
 trafficspeed --video clip.mp4 --site site.json --model models/yolox_s.onnx
