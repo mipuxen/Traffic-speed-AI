@@ -125,6 +125,28 @@ TRAFFICSPEED_STREAM_URL='rtsp://user:pass@192.168.0.20:8554/live' \
 - A reconnect or a gap larger than `max_frame_gap_s` resets all tracks, so no speed spans a gap.
 - The summary on stderr reports capture FPS, processing FPS, dropped frames and reconnects separately.
 
+## Review video, CSV and naive baseline
+
+```bash
+trafficspeed --video clip.mp4 --site site.json --model models/yolox_s.onnx \
+  --overlay review.mp4 --face-model models/face_detection_yunet_2023mar.onnx \
+  --csv events.csv --baseline --crop-to-gates 60
+```
+
+- `--overlay` writes a local review video: gates, each vehicle box coloured by its measured speed
+  (green below 60, yellow 60 to 100, red above 100 km/h, grey until measured; change with
+  `--speed-bands 30,50`), and a label with the temporary track number and speed +- sigma. Every frame is
+  masked before drawing, and the run stops and deletes the file if masking fails. See [PRIVACY.md](PRIVACY.md).
+- `--csv` writes the events to a new CSV file (never overwrites).
+- `--baseline` adds `baseline_1frame_kmh` and `baseline_mean_kmh` to each measured event: the
+  pixels-per-frame x nominal-fps estimate that many simple projects use, with one pixels-per-metre value per
+  lane. It is there to show how much the two-gate method changes the answer, and
+  `trafficspeed-field-compare` scores both against the field reference on the same passes.
+  `trafficspeed-demo --baseline` shows the effect of four missing frames: 64.8 km/h instead of 54.0.
+- `--crop-to-gates MARGIN_PX` runs the detector only on the gate area plus a margin, so distant vehicles
+  keep more pixels in the fixed 640x640 model input. `--input-size` is available for models exported with
+  a dynamic or larger input; the stock `yolox_s.onnx` only accepts 640.
+
 ## Local dashboard
 
 ```bash

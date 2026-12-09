@@ -9,7 +9,10 @@ results/<pass_id>.jsonl holds the stdout of ``trafficspeed --video <clip> ...`` 
 
 Every logged pass is reported, including passes with no reference, no estimate,
 several estimates or a direction mismatch, so the summary is not computed only
-over the clips that happened to work. Pure standard library.
+over the clips that happened to work. When the results were produced with
+``--baseline``, the naive frame-count estimates are compared with the same
+reference, so both methods are scored on exactly the same passes.
+Pure standard library.
 """
 
 from __future__ import annotations
@@ -34,12 +37,25 @@ class PassResult:
     ai_kmh: float | None
     ai_sigma_kmh: float | None
     outcome: str  # COMPARED, NO_REFERENCE, NO_ESTIMATE, MULTIPLE_ESTIMATES, DIRECTION_MISMATCH, EXCLUDED
+    baseline_1frame_kmh: float | None = None
+    baseline_mean_kmh: float | None = None
+
+    def _diff(self, value: float | None) -> float | None:
+        if self.outcome != "COMPARED" or value is None:
+            return None
+        return value - self.ref_kmh
 
     @property
     def diff_kmh(self) -> float | None:
-        if self.outcome != "COMPARED":
-            return None
-        return self.ai_kmh - self.ref_kmh
+        return self._diff(self.ai_kmh)
+
+    @property
+    def baseline_1frame_diff_kmh(self) -> float | None:
+        return self._diff(self.baseline_1frame_kmh)
+
+    @property
+    def baseline_mean_diff_kmh(self) -> float | None:
+        return self._diff(self.baseline_mean_kmh)
 
 
 def _float(value: str | None) -> float | None:
@@ -84,7 +100,31 @@ def evaluate_pass(row: dict, events: list[dict]) -> PassResult:
         outcome = "DIRECTION_MISMATCH"
     else:
         outcome = "COMPARED"
-    return PassResult(ref_kmh=ref, ai_kmh=ai_kmh, ai_sigma_kmh=ai_sigma, outcome=outcome, **base)
+    return PassResult(
+        ref_kmh=ref,
+        ai_kmh=ai_kmh,
+        ai_sigma_kmh=ai_sigma,
+        outcome=outcome,
+        baseline_1frame_kmh=_float(str(ai.get("baseline_1frame_kmh", ""))) if ai else None,
+        baseline_mean_kmh=_float(str(ai.get("baseline_mean_kmh", ""))) if ai else None,
+        **base,
+    )
+
+
+def _baseline_summary(items: list[PassResult]) -> dict:
+    """Mean absolute error of the naive baseline, on the passes it covers, next to the two-gate error there."""
+    out = {}
+    for name in ("baseline_1frame", "baseline_mean"):
+        pairs = [
+            (getattr(r, f"{name}_diff_kmh"), r.diff_kmh)
+            for r in items
+            if getattr(r, f"{name}_diff_kmh") is not None and r.diff_kmh is not None
+        ]
+        if pairs:
+            out[f"{name}_compared"] = len(pairs)
+            out[f"{name}_mean_abs_diff_kmh"] = round(statistics.fmean(abs(b) for b, _ in pairs), 2)
+            out[f"{name}_two_gate_mean_abs_diff_kmh"] = round(statistics.fmean(abs(a) for _, a in pairs), 2)
+    return out
 
 
 def summarize(results: list[PassResult]) -> list[dict]:
@@ -114,6 +154,7 @@ def summarize(results: list[PassResult]) -> list[dict]:
                 "mean_abs_diff_kmh": round(statistics.fmean(abs(d) for d in diffs), 2) if diffs else None,
                 "max_abs_diff_kmh": round(max(abs(d) for d in diffs), 2) if diffs else None,
                 "mean_diff_pct": round(statistics.fmean(rel), 2) if rel else None,
+                **_baseline_summary(items),
             }
         )
     return rows
@@ -133,11 +174,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     results, summary = run(args.log, args.results)
     writer = csv.writer(sys.stdout)
-    writer.writerow(["pass_id", "direction", "target_kmh", "ref_kmh", "ai_kmh", "ai_sigma_kmh", "diff_kmh", "outcome"])
+    writer.writerow(["pass_id", "direction", "target_kmh", "ref_kmh", "ai_kmh", "ai_sigma_kmh", "diff_kmh", "outcome",
+                     "baseline_1frame_kmh", "baseline_mean_kmh"])
     for r in results:
         diff = r.diff_kmh
         writer.writerow([r.pass_id, r.direction, r.target_kmh, r.ref_kmh, r.ai_kmh, r.ai_sigma_kmh,
-                         None if diff is None else round(diff, 2), r.outcome])
+                         None if diff is None else round(diff, 2), r.outcome,
+                         r.baseline_1frame_kmh, r.baseline_mean_kmh])
     print()
     print(json.dumps(summary, indent=2))
     return 0

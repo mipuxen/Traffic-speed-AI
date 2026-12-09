@@ -11,26 +11,42 @@ TrafficSpeed AI measures vehicle speed. It is designed to avoid identifying peop
 
 ## What is never done
 
-- No raw video, frames, screenshots, plate crops or audio are written to disk.
-- No frame is shown or exported by any command in this repository: the CLI prints JSON results and the
-  dashboard shows aggregate statistics only.
+- No raw (unmasked) video, frames, screenshots, plate crops or audio are written to disk.
+- By default no frame is shown or exported: the CLI prints JSON results and the dashboard shows aggregate
+  statistics only. The one exception is the opt-in `--overlay` review video described below.
 - No licence plate text is read, stored or searched.
 - No face recognition, owner lookup, cross-camera matching or movement history.
 - Track numbers are temporary and restart every session.
 - No data is sent to any external service.
 
-## Masking (library function, not yet wired to any output)
+## Masking and the opt-in review video
 
 `trafficspeed.privacy.masking.redact_frame` pixelates faces (YuNet) and a fixed lower band of each
 vehicle box where plates usually sit. It returns `None` instead of an unmasked frame when the face
-detector is missing or fails. Limits that matter before it is ever used for a preview or export:
+detector is missing or fails.
 
-- No command currently calls it, because no command outputs frames.
+`trafficspeed --overlay review.mp4 --face-model ...` is the only command that writes frames. It:
+
+- refuses to start without a face model, and never overwrites an existing file;
+- masks every frame before drawing on it: faces, and the plate band of every detected vehicle (all
+  detections, not only confirmed tracks);
+- with `--crop-to-gates`, also pixelates everything outside the detection region, because vehicles there
+  are not detected and their plates could not be masked;
+- stops and deletes the partial file the first time masking fails;
+- writes only to the local path you give. Nothing is uploaded.
+
+Limits:
+
 - Face-detector recall on roadside footage has not been measured.
 - The plate band (lower 45 % of the vehicle box) is a heuristic. A plate above that band, for example on
-  a truck or with a loose box, is not covered, and the function cannot know that it missed it.
+  a truck or with a loose box, is not covered, and a vehicle the detector misses inside the gate area is
+  not masked at all. The code cannot know what it missed.
 
-Any future frame output must treat masking as best effort and keep frames local.
+So treat a review video as possibly identifiable: watch it yourself before showing anyone, keep it local,
+and delete it when the review is done. Do not publish review videos of public-road footage.
+
+`--csv events.csv` writes the same per-vehicle fields as the JSON output (no images, plates or location)
+to a new local file.
 
 ## Retention
 

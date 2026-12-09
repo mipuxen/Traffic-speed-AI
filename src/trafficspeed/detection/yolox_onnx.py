@@ -93,11 +93,37 @@ def postprocess(
     return Detections(boxes[keep].astype(np.float32), scores[keep].astype(np.float32), names)
 
 
+def resolve_input_size(model_shape, requested: tuple[int, int] | None) -> tuple[int, int]:
+    """Pick the (height, width) fed to the model.
+
+    A model exported with a fixed input (the official yolox_s.onnx is 640x640)
+    only accepts that size. A model with dynamic height/width accepts any
+    multiple of the largest stride (32); larger sizes help with distant vehicles
+    at the cost of speed.
+    """
+    dims = list(model_shape)[-2:] if model_shape is not None else [None, None]
+    fixed = tuple(d if isinstance(d, int) and d > 0 else None for d in dims)
+    if requested is None:
+        if None in fixed:
+            return (640, 640)
+        return fixed  # type: ignore[return-value]
+    h, w = requested
+    if h <= 0 or w <= 0 or h % STRIDES[-1] or w % STRIDES[-1]:
+        raise ValueError(f"input size must be positive multiples of {STRIDES[-1]}, got {h}x{w}")
+    for got, want, name in ((h, fixed[0], "height"), (w, fixed[1], "width")):
+        if want is not None and got != want:
+            raise ValueError(
+                f"this model has a fixed input {name} of {want}; export a model with dynamic or larger "
+                "input, or use --crop-to-gates to keep more pixels of distant vehicles"
+            )
+    return (h, w)
+
+
 class YoloxOnnxDetector:
     def __init__(
         self,
         model_path: str | Path,
-        input_size: tuple[int, int] = (640, 640),
+        input_size: tuple[int, int] | None = None,
         score_threshold: float = 0.3,
         iou_threshold: float = 0.45,
         threads: int | None = None,
@@ -111,8 +137,9 @@ class YoloxOnnxDetector:
         if threads:
             options.intra_op_num_threads = threads
         self.session = ort.InferenceSession(str(model_path), options, providers=list(providers))
-        self.input_name = self.session.get_inputs()[0].name
-        self.input_size = input_size
+        model_input = self.session.get_inputs()[0]
+        self.input_name = model_input.name
+        self.input_size = resolve_input_size(model_input.shape, input_size)
         self.score_threshold = score_threshold
         self.iou_threshold = iou_threshold
 

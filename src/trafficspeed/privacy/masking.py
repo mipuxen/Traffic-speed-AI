@@ -6,7 +6,8 @@ Policy (fail closed):
 - Plates: no plate detector with a suitable licence is bundled, so every
   vehicle's lower band, where front and rear plates sit, is pixelated
   irreversibly. This over-masks on purpose.
-- Masking happens in memory; nothing is written to disk.
+- Masking happens in memory; this module writes nothing. The only frame output
+  is the opt-in CLI review video (video/overlay.py), which masks every frame first.
 """
 
 from __future__ import annotations
