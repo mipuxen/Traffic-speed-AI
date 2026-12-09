@@ -55,32 +55,20 @@ ID.
 
 1. Copy the **original** clip to the Mac (Photos → File → Export → Export Unmodified Original, or AirDrop).
    Turn off iCloud Photos and other auto-upload before the session if the clips must stay local.
-2. Save one frame at native resolution and read the gate pixels from it:
+2. Click the gates on one frame of the clip and write the site config:
 
    ```bash
-   python scripts/extract_frame.py clip01.mov --at 1.0 --out frame.png
+   trafficspeed-pick-gates clip01.mov --at 1.0 --distance 15.02 --sigma-d 0.03 --version field-setup1 --out site.json
    ```
 
-   A player screenshot is scaled and must not be used. Check that the frame is not rotated.
-3. For each gate, take two points far apart on the marked line and extend the segment past both ends of the
-   marking if needed. Only the line through the two points matters, and the segment must span the path of the
-   box bottom.
-4. Write the site config:
-
-   ```json
-   {
-     "calibration_version": "field-2026-12-xx-setup1",
-     "sigma_t_s": 0.01,
-     "max_traversal_s": 10.0,
-     "gate_margin_px": 3.0,
-     "max_jump_px": 150,
-     "max_frame_gap_s": 0.5,
-     "lanes": [
-       {"lane_id": "test", "distance_m": 15.02, "sigma_d_m": 0.03,
-        "gate_a": [[x1, y1], [x2, y2]], "gate_b": [[x1, y1], [x2, y2]]}
-     ]
-   }
-   ```
+   Click two points far apart on gate A, then two on gate B, and press Enter. Clicks are mapped back to
+   native video pixels (never read coordinates from a scaled player screenshot). If the marking ends before
+   the near-side wheel track, add `--extend 0.3`: only the line through the two points matters, and the
+   segment must span the path of the box bottom. Check that the frame is not rotated.
+3. Add `--sigma-t 0.02` for 30 fps clips (default 0.01 for 60 fps). Without a display,
+   `python scripts/extract_frame.py clip01.mov --at 1.0 --out frame.png` saves the frame for reading pixels
+   by hand, and `configs/example_site.json` shows the format.
+4. Use one config per setup ID; re-pick if the tripod moved.
 
    `sigma_t_s` 0.01 (60 fps) or 0.02 (30 fps) is a starting assumption, not a measured value. This test is
    how to estimate it. No road-plane calibration is needed for the two-gate speed. Skip `--calibration` in the

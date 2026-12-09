@@ -13,6 +13,7 @@ dependencies = []
 [project.scripts]
 trafficspeed = "trafficspeed.cli:main"
 trafficspeed-calibrate = "trafficspeed.calibration.fit_cli:main"
+trafficspeed-pick-gates = "trafficspeed.calibration.pick_gates:main"
 trafficspeed-dashboard = "trafficspeed.api.serve:main"
 trafficspeed-demo = "trafficspeed.demo:main"
 trafficspeed-field-compare = "trafficspeed.evaluation.field_compare:main"
